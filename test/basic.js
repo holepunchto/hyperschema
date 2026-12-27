@@ -338,6 +338,17 @@ test('fixed buffers', async (t) => {
           name: 'field5',
           type: 'fixed64',
           required: true
+        },
+        {
+          name: 'field6',
+          type: 'fixed48',
+          required: true
+        },
+        {
+          name: 'field7',
+          type: 'fixed48',
+          array: true,
+          required: true
         }
       ]
     })
@@ -350,12 +361,19 @@ test('fixed buffers', async (t) => {
       field2: Buffer.alloc(16).fill('b'),
       field3: Buffer.alloc(24).fill('c'),
       field4: Buffer.alloc(32).fill('d'),
-      field5: Buffer.alloc(64).fill('e')
+      field5: Buffer.alloc(64).fill('e'),
+      field6: Buffer.alloc(48).fill('f'),
+      field7: [Buffer.alloc(48).fill('g'), Buffer.alloc(48).fill('h')]
     }
     t.alike(
       c.decode(enc, c.encode(enc, expected)),
       expected,
-      '(en/de)code fixed8, fixed16, fixed24, fixed32, fixed64'
+      '(en/de)code fixed8, fixed16, fixed24, fixed32, fixed48, fixed64'
+    )
+    t.exception(
+      () => c.encode(enc, { ...expected, field6: Buffer.alloc(32) }),
+      /Incorrect buffer size/,
+      'fixed48 rejects a buffer of another size'
     )
   }
 })
@@ -782,13 +800,10 @@ test('basic record', async (t) => {
     })
     const dec = c.decode(enc, buf)
 
-    t.alike(
-      dec,
-      Object.assign(Object.create(null), {
-        foo: 10,
-        boo: 1
-      })
-    )
+    t.alike(dec, {
+      foo: 10,
+      boo: 1
+    })
   }
 })
 
@@ -826,13 +841,10 @@ test('nested record', async (t) => {
     })
     const dec = c.decode(enc, buf)
 
-    t.alike(
-      dec,
-      Object.assign(Object.create(null), {
-        foo: { nested: 'bar' },
-        boo: { nested: 'bar' }
-      })
-    )
+    t.alike(dec, {
+      foo: { nested: 'bar' },
+      boo: { nested: 'bar' }
+    })
   }
 })
 
