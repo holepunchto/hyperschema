@@ -891,6 +891,36 @@ test('basic enums', async (t) => {
   t.alike(schema.module.getEnum('@test/test-enum'), { hello: 1, world: 2 })
 })
 
+test('strict enums throw when decoding an unknown value', async (t) => {
+  for (const strings of [false, true]) {
+    for (const strict of [false, true]) {
+      const schema = await createTestSchema(t)
+
+      await schema.rebuild((schema) => {
+        const ns = schema.namespace('test')
+        ns.register({
+          name: 'test-enum',
+          strings,
+          strict,
+          enum: ['hello', 'world']
+        })
+      })
+
+      const enc = schema.module.getEncoding('@test/test-enum')
+
+      t.is(schema.json.schema[0].strict, strict ? true : undefined)
+      t.is(c.decode(enc, c.encode(c.uint, 2)), strings ? 'world' : 2)
+
+      if (strict) {
+        t.exception(() => c.decode(enc, c.encode(c.uint, 0)), /Unknown enum/)
+        t.exception(() => c.decode(enc, c.encode(c.uint, 3)), /Unknown enum/)
+      } else {
+        t.is(c.decode(enc, c.encode(c.uint, 3)), strings ? null : 3)
+      }
+    }
+  }
+})
+
 test('basic enums (strings)', async (t) => {
   const schema = await createTestSchema(t)
 

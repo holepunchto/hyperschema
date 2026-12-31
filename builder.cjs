@@ -137,6 +137,7 @@ class Enum extends ResolvedType {
     this.offset = typeof description.offset === 'number' ? description.offset : 1
     this.default = description.strings ? null : 0
     this.strings = !!description.strings
+    this.strict = !!description.strict
 
     if (this.existing) {
       if (!this.existing.enum) {
@@ -169,13 +170,17 @@ class Enum extends ResolvedType {
   }
 
   toJSON() {
-    return {
+    const json = {
       name: this.description.name,
       namespace: this.namespace,
       offset: this.offset,
       enum: this.enum,
       strings: this.strings
     }
+
+    if (this.strict) json.strict = true
+
+    return json
   }
 }
 

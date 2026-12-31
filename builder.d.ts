@@ -101,6 +101,7 @@ declare namespace Hyperschema {
     enum?: Array<string | EnumValue>
     offset?: number
     strings?: boolean
+    strict?: boolean
 
     // array
     array?: boolean
