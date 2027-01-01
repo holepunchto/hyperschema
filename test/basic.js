@@ -912,8 +912,14 @@ test('strict enums throw when decoding an unknown value', async (t) => {
       t.is(c.decode(enc, c.encode(c.uint, 2)), strings ? 'world' : 2)
 
       if (strict) {
-        t.exception(() => c.decode(enc, c.encode(c.uint, 0)), /Unknown enum/)
-        t.exception(() => c.decode(enc, c.encode(c.uint, 3)), /Unknown enum/)
+        t.exception(() => c.decode(enc, c.encode(c.uint, 0)), {
+          name: 'DecodingError',
+          message: 'Unknown enum'
+        })
+        t.exception(() => c.decode(enc, c.encode(c.uint, 3)), {
+          name: 'DecodingError',
+          message: 'Unknown enum'
+        })
       } else {
         t.is(c.decode(enc, c.encode(c.uint, 3)), strings ? null : 3)
       }
@@ -1025,6 +1031,11 @@ test('versioned struct', async (t) => {
     t.alike(expectedv0, c.decode(enc, c.encode(enc, { version: 0, value: '10' })))
     t.alike(expectedv1, c.decode(enc, c.encode(enc, { version: 1, value: 10 })))
     t.alike(expected, c.decode(enc, c.encode(enc, expected)))
+
+    t.exception(() => c.decode(enc, c.encode(c.uint, 3)), {
+      name: 'DecodingError',
+      message: 'Unsupported version'
+    })
   }
 })
 
@@ -1456,7 +1467,10 @@ test('array of bools - truncated bitfield throws', async (t) => {
   const enc = schema.module.resolveStruct('@test/bool-array')
   const buf = c.encode(enc, new Array(20).fill(true))
 
-  t.exception(() => c.decode(enc, buf.subarray(0, buf.length - 1)), 'missing a bitfield byte')
+  t.exception(() => c.decode(enc, buf.subarray(0, buf.length - 1)), {
+    name: 'DecodingError',
+    message: 'Out of bounds'
+  })
 })
 
 test('array of bools - required struct field', async (t) => {
